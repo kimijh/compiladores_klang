@@ -82,6 +82,26 @@ public class Parser {
         }
     }
 
+
+private void consumirFimAtribuicao() {
+
+    // A atribuição pode terminar com ';'
+    // ou diretamente antes de ELSE.
+
+    if (aceitar(TokenType.PONTO_E_VIRGULA)) {
+        return;
+    }
+
+    if (verificarKeyword(Keyword.ELSE)) {
+        return;
+    }
+
+    erroSintatico(
+            "esperado ';' após atribuição."
+    );
+}
+
+
     private void erroSintatico(String mensagem) {
 
         if (tokenAtual != null) {
@@ -573,7 +593,8 @@ sincronizarInstrucao();
     // ID ;
     // =========================================================
 
-    private void instrucaoID() {
+    
+private void instrucaoID() {
 
     Token primeiroID = tokenAtual;
 
@@ -599,10 +620,7 @@ sincronizarInstrucao();
 
         expr();
 
-        consumir(
-                TokenType.PONTO_E_VIRGULA,
-                "esperado ';' após atribuição."
-        );
+        consumirFimAtribuicao();
 
         return;
     }
@@ -625,18 +643,16 @@ sincronizarInstrucao();
         return;
     }
 
-    // ID := expr ;
-    if (aceitar(TokenType.ATRIBUICAO)) {
+    
+// ID := expr ;
+if (aceitar(TokenType.ATRIBUICAO)) {
 
-        expr();
+    expr();
 
-        consumir(
-                TokenType.PONTO_E_VIRGULA,
-                "esperado ';' após atribuição."
-        );
+    consumirFimAtribuicao();
 
-        return;
-    }
+    return;
+}
 
     // ID ;
     if (aceitar(TokenType.PONTO_E_VIRGULA)) {
@@ -655,11 +671,14 @@ sincronizarInstrucao();
 }
 
 
+
     // =========================================================
     // IF
     // =========================================================
 
     
+
+
 private void instrucaoIf() {
 
     expr();
@@ -671,12 +690,13 @@ private void instrucaoIf() {
 
     inst();
 
-    if (aceitarKeyword(Keyword.ELSE)) {
+    if (verificarKeyword(Keyword.ELSE)) {
+
+        avancar();
+
         inst();
     }
 }
-
-
 
     // =========================================================
     // WHILE

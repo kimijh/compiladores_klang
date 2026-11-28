@@ -8,6 +8,87 @@
     <title>KLang Compiler</title>
 
     <style>
+
+
+/* EDITOR COM DESTAQUE DE ERROS */
+
+.editor-container {
+    position: relative;
+    width: 100%;
+    min-height: 300px;
+    background: #000;
+    border: 1px solid #008f25;
+    overflow: hidden;
+}
+
+.editor-container:focus-within {
+    border-color: #00ff41;
+    box-shadow: 0 0 8px rgba(0,255,65,.2);
+}
+
+.editor-highlight {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 18px;
+    color: #00ff41;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 1;
+    white-space: pre;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 15px;
+    line-height: 1.6;
+    tab-size: 4;
+}
+
+.editor-highlight {
+    position: absolute;
+    inset: 0;
+    color: #00ff41;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+#codigo {
+    position: relative;
+    display: block;
+    width: 100%;
+    min-height: 300px;
+    margin: 0;
+    padding: 18px;
+    resize: vertical;
+    background: transparent;
+    color: transparent;
+    caret-color: #00ff41;
+    border: none;
+    outline: none;
+    z-index: 2;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 15px;
+    line-height: 1.6;
+    white-space: pre;
+    overflow: auto;
+    tab-size: 4;
+}
+
+#codigo::selection {
+    background: rgba(0,255,65,.25);
+    color: transparent;
+}
+
+.erro-lexico {
+    text-decoration: underline;
+    text-decoration-style: wavy;
+    text-decoration-color: #ff3333;
+    text-decoration-thickness: 2px;
+    background: rgba(255,0,0,.35);
+    color: #ff4444;
+}
+
+
         * {
             box-sizing: border-box;
         }
@@ -75,7 +156,7 @@
             color: #00ff41;
             border: 1px solid #00ff41;
             padding: 12px 25px;
-            margin-top: 15px;
+            margin: 8px 5px 8px 0;
             font-family: inherit;
             font-weight: bold;
             cursor: pointer;
@@ -86,13 +167,30 @@
             color: #000;
         }
 
-        #resultado {
+        #resultado,
+        #tokens {
             margin-top: 30px;
             padding: 20px;
             border: 1px solid #006b1c;
             min-height: 100px;
-            white-space: pre-wrap;
+            overflow-x: auto;
             overflow-wrap: anywhere;
+        }
+
+        #resultado {
+            white-space: pre-wrap;
+        }
+
+        #tokens h3 {
+            color: #00ff41;
+            margin-top: 0;
+        }
+
+        .token-item {
+            padding: 7px 0;
+            border-bottom: 1px solid #003b10;
+            color: #00cc35;
+            font-size: 13px;
         }
 
         .sucesso {
@@ -141,26 +239,51 @@
         <br>
         COMPILADOR: KLANG
         <br>
-        ANALISE: LEXICA + SINTATICA
+        ANALISE: LEXICA + SINTATICA + SEMANTICA
     </div>
 
+    <div class="exemplos">
+
+        <p>root@klang:~$ selecionar_exemplo</p>
+
+        <button onclick="carregarExemplo('hello')">
+            [ HELLO WORLD ]
+        </button>
+
+        <button onclick="carregarExemplo('variaveis')">
+            [ VARIAVEIS ]
+        </button>
+
+        <button onclick="carregarExemplo('if')">
+            [ IF / ELSE ]
+        </button>
+
+        <button onclick="carregarExemplo('loops')">
+            [ LOOPS ]
+        </button>
+
+        <button onclick="carregarExemplo('function')">
+            [ FUNCTION ]
+        </button>
+
+    </div>
+
+    <label for="codigo">
+        root@klang:~$ editor codigo.kl
+    </label>
+
     
-<div class="exemplos">
-    <p>root@klang:~$ selecionar_exemplo</p>
+<div class="editor-container">
 
-    <button onclick="carregarExemplo('hello')">[ HELLO WORLD ]</button>
-    <button onclick="carregarExemplo('variaveis')">[ VARIAVEIS ]</button>
-    <button onclick="carregarExemplo('if')">[ IF / ELSE ]</button>
-    <button onclick="carregarExemplo('loops')">[ LOOPS ]</button>
-    <button onclick="carregarExemplo('function')">[ FUNCTION ]</button>
-</div>
+    <pre id="editorHighlight" class="editor-highlight" aria-hidden="true"></pre>
 
-<label for="codigo">
-    root@klang:~$ editor codigo.kl
-</label>
-
-
-    <textarea id="codigo" spellcheck="false">PROGRAM teste;
+    <textarea
+        id="codigo"
+        spellcheck="false"
+        wrap="off"
+        autocomplete="off"
+        autocapitalize="off"
+    >PROGRAM teste;
 
 VAR
     contador : INTEGER;
@@ -168,6 +291,9 @@ VAR
 BEGIN
     contador := 10;
 END.</textarea>
+
+</div>
+
 
     <button onclick="analisar()">
         [ ANALISAR CODIGO ]
@@ -181,6 +307,11 @@ END.</textarea>
         root@klang:~$ Aguardando comando...
     </div>
 
+    <div id="tokens">
+        <h3>=== TOKENS DETECTADOS ===</h3>
+        <p>Aguardando análise...</p>
+    </div>
+
     <div class="rodape">
         KLANG COMPILER - TERMINAL VERSION
     </div>
@@ -188,7 +319,6 @@ END.</textarea>
 </div>
 
 <script>
-
 
 const exemplos = {
 
@@ -198,9 +328,11 @@ BEGIN
 END.`,
 
     variaveis: `PROGRAM Variaveis;
+
 VAR
     idade, ano: INTEGER;
     preco: REAL;
+
 BEGIN
     idade := 25;
     ano := 2026;
@@ -208,31 +340,35 @@ BEGIN
 END.`,
 
     if: `PROGRAM Condicional;
+
 VAR
     nota: INTEGER;
+
 BEGIN
     nota := 10;
 
     IF nota >= 7 THEN
-        resultado := 1;
+        nota := 1
     ELSE
-        resultado := 0;
+        nota := 0;
 END.`,
 
     loops: `PROGRAM Repeticoes;
+
 VAR
     i: INTEGER;
+
 BEGIN
     i := 1;
 
     WHILE i <= 10 DO
         i := i + 1;
-
-    FOR j := 1 TO 5 DO
-        x := j;
 END.`,
 
     function: `PROGRAM Funcoes;
+
+VAR
+    resultado: INTEGER;
 
 FUNCTION Dobro(x: INTEGER): INTEGER;
 BEGIN
@@ -242,7 +378,9 @@ END;
 BEGIN
     resultado := Dobro(10);
 END.`
+
 };
+
 
 function carregarExemplo(nome) {
 
@@ -250,89 +388,307 @@ function carregarExemplo(nome) {
 
     const resultado = document.getElementById("resultado");
 
+    atualizarEditor();
+
     resultado.textContent =
         "root@klang:~$ Exemplo carregado: " + nome;
 
     resultado.className = "";
 }
 
+
+const codigoEditor = document.getElementById("codigo");
+const editorHighlight = document.getElementById("editorHighlight");
+
+function escaparHTML(texto) {
+    return texto.replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caractere]);
+}
+
+
+function atualizarEditor(erros = []) {
+
+    const codigo = codigoEditor.value;
+    const posicoes = [];
+
+    erros.forEach(erro => {
+
+        const correspondencia = erro.match(
+            /linha (\d+), coluna (\d+)/
+        );
+
+        if (!correspondencia) return;
+
+        const linha = Number(correspondencia[1]);
+        const coluna = Number(correspondencia[2]);
+
+        const linhas = codigo.split("\n");
+
+        if (!linhas[linha - 1]) return;
+
+        const inicio = linhas
+            .slice(0, linha - 1)
+            .reduce((total, atual) => total + atual.length + 1, 0)
+            + coluna - 1;
+
+        if (inicio < 0 || inicio >= codigo.length) return;
+
+        posicoes.push({
+            inicio: inicio,
+            fim: inicio + 1
+        });
+    });
+
+    posicoes.sort((a, b) => a.inicio - b.inicio);
+
+    let resultado = "";
+    let cursor = 0;
+
+    posicoes.forEach(posicao => {
+
+        if (posicao.inicio < cursor) return;
+
+        resultado += escaparHTML(
+            codigo.substring(cursor, posicao.inicio)
+        );
+
+        resultado += '<span class="erro-lexico">';
+
+        resultado += escaparHTML(
+            codigo.substring(posicao.inicio, posicao.fim)
+        );
+
+        resultado += "</span>";
+
+        cursor = posicao.fim;
+    });
+
+    resultado += escaparHTML(codigo.substring(cursor));
+
+    editorHighlight.innerHTML = resultado + "\n";
+
+    editorHighlight.scrollTop = codigoEditor.scrollTop;
+    editorHighlight.scrollLeft = codigoEditor.scrollLeft;
+}
+
+codigoEditor.addEventListener("input", () => {
+    atualizarEditor();
+});
+
+codigoEditor.addEventListener("scroll", () => {
+
+    editorHighlight.scrollTop = codigoEditor.scrollTop;
+    editorHighlight.scrollLeft = codigoEditor.scrollLeft;
+
+});
+
+atualizarEditor();
+
+
 async function analisar() {
 
     const codigo = document.getElementById("codigo").value;
+
     const resultado = document.getElementById("resultado");
 
-    resultado.textContent = "root@klang:~$ Executando análise...";
+    const areaTokens = document.getElementById("tokens");
+
+    resultado.textContent =
+        "root@klang:~$ Executando análise...";
+
+    resultado.className = "";
 
     try {
 
         const resposta = await fetch("/analisar", {
+
             method: "POST",
+
             headers: {
                 "Content-Type": "application/x-www-form-urlencoded"
             },
+
             body: new URLSearchParams({
                 codigo: codigo
             })
+
         });
+
 
         if (!resposta.ok) {
             throw new Error("Erro HTTP: " + resposta.status);
         }
 
+
         const dados = await resposta.json();
+
+        atualizarEditor(dados.errosLexicos || []);
+
+        // =====================================
+        // EXIBIÇÃO DOS TOKENS
+        // =====================================
+
+        areaTokens.innerHTML =
+            "<h3>=== TOKENS DETECTADOS ===</h3>";
+
+        const tituloTokens = document.createElement("p");
+
+        tituloTokens.textContent =
+            "Total de tokens: " +
+            (dados.tokens ? dados.tokens.length : 0);
+
+        areaTokens.appendChild(tituloTokens);
+
+
+        if (!dados.tokens || dados.tokens.length === 0) {
+
+            const vazio = document.createElement("p");
+
+            vazio.textContent = "Nenhum token encontrado.";
+
+            areaTokens.appendChild(vazio);
+
+        } else {
+
+            dados.tokens.forEach(token => {
+
+                const item = document.createElement("div");
+
+                item.className = "token-item";
+
+                item.textContent =
+                    token.tipo +
+                    " | Lexema: " + token.lexema +
+                    " | Linha: " + token.linha +
+                    " | Coluna: " + token.coluna;
+
+                areaTokens.appendChild(item);
+
+            });
+
+        }
+
+
+        // =====================================
+        // RESULTADO DA ANÁLISE
+        // =====================================
 
         let texto = "";
 
-        texto += "root@klang:~$ ANALISE CONCLUIDA\n\n";
+        texto +=
+            "root@klang:~$ ANALISE CONCLUIDA\n\n";
+
 
         if (dados.sucesso) {
+
             texto += "STATUS: BUILD SUCCESS\n\n";
+
         } else {
+
             texto += "STATUS: BUILD FAILED\n\n";
+
         }
+
+
+        // ERROS LEXICOS
 
         texto += "=== ERROS LEXICOS ===\n";
 
-        if (dados.errosLexicos.length === 0) {
+        if (!dados.errosLexicos || dados.errosLexicos.length === 0) {
+
             texto += "Nenhum erro lexico encontrado.\n";
+
         } else {
+
             dados.errosLexicos.forEach(erro => {
+
                 texto += "[ERRO] " + erro + "\n";
+
             });
+
         }
+
+
+        // ERROS SINTATICOS
 
         texto += "\n=== ERROS SINTATICOS ===\n";
 
-        if (dados.errosSintaticos.length === 0) {
+        if (!dados.errosSintaticos || dados.errosSintaticos.length === 0) {
+
             texto += "Nenhum erro sintatico encontrado.\n";
+
         } else {
+
             dados.errosSintaticos.forEach(erro => {
+
                 texto += "[ERRO] " + erro + "\n";
+
             });
+
         }
+
+
+        // ERROS SEMANTICOS
+
+        texto += "\n=== ERROS SEMANTICOS ===\n";
+
+        if (!dados.errosSemanticos || dados.errosSemanticos.length === 0) {
+
+            texto += "Nenhum erro semantico encontrado.\n";
+
+        } else {
+
+            dados.errosSemanticos.forEach(erro => {
+
+                texto += "[ERRO] " + erro + "\n";
+
+            });
+
+        }
+
+
+        // WARNINGS
 
         texto += "\n=== WARNINGS ===\n";
 
-        if (dados.warnings.length === 0) {
+        if (!dados.warnings || dados.warnings.length === 0) {
+
             texto += "Nenhum warning encontrado.\n";
+
         } else {
+
             dados.warnings.forEach(aviso => {
+
                 texto += "[WARNING] " + aviso + "\n";
+
             });
+
         }
+
 
         resultado.textContent = texto;
 
-        resultado.className = dados.sucesso ? "sucesso" : "erro";
+        resultado.className =
+            dados.sucesso ? "sucesso" : "erro";
+
 
     } catch (erro) {
 
         resultado.textContent =
-            "ERRO AO CONECTAR COM O COMPILADOR:\n" + erro.message;
+            "ERRO AO CONECTAR COM O COMPILADOR:\n" +
+            erro.message;
 
         resultado.className = "erro";
+
     }
+
 }
+
 
 function limpar() {
 
@@ -340,8 +696,16 @@ function limpar() {
 
     const resultado = document.getElementById("resultado");
 
-    resultado.textContent = "root@klang:~$ Aguardando comando...";
+    resultado.textContent =
+        "root@klang:~$ Aguardando comando...";
+
     resultado.className = "";
+
+    document.getElementById("tokens").innerHTML =
+        "<h3>=== TOKENS DETECTADOS ===</h3>" +
+        "<p>Aguardando análise...</p>";
+
+    atualizarEditor();
 }
 
 </script>
