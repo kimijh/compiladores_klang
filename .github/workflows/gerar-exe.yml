@@ -1,9 +1,7 @@
-mkdir -p .github/workflows
 
-cat > .github/workflows/gerar-exe.yml <<'EOF'
 name: Gerar instalador Windows
 
-on:
+'on':
   workflow_dispatch:
 
 jobs:
@@ -25,6 +23,7 @@ jobs:
         run: mvn clean package -DskipTests
 
       - name: Gerar instalador EXE
+        shell: pwsh
         run: |
           jpackage `
             --type exe `
@@ -42,4 +41,4 @@ jobs:
         with:
           name: KlangCompiler-Windows
           path: instalador/*.exe
-EOF
+          if-no-files-found: error
