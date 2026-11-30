@@ -1,16 +1,16 @@
-PROGRAM TesteCompleto;
+    PROGRAM TesteCompleto;
 
-VAR
+    VAR
     idade, contador: INTEGER;
     preco: REAL;
     inicial: CHAR;
     nome: STRING;
 
-CONST
+    CONST
     limite: INTEGER = 100;
     taxa = 2.5;
 
-BEGIN
+    BEGIN
     idade := 20;
     contador := 0;
     preco := 19.90;
@@ -33,16 +33,16 @@ BEGIN
     UNTIL idade = 20;
 
     contador := limite;
-END.
+    END.
 
-PROGRAM TesteErros;
+    PROGRAM TesteErros;
 
-VAR
+    VAR
     idade: INTEGER;
     preco: REAL;
     nome: STRING;
 
-BEGIN
+    BEGIN
     idade := 10;
 
     preco := 'texto';
@@ -64,9 +64,9 @@ BEGIN
     preco := 10.5.8;
 
     idade := ;
-END.
+    END.
 
-================================================================
+=======================COMO BAIXAR E USAR KLANG=======================
 
 Entre no seu repositório no GitHub.
 
@@ -82,14 +82,18 @@ Onde baixar o EXE?
 
 Quando a execução terminar com sucesso:
 
-    Clique na execução concluída.
+Clique na execução concluída.
 
-    Desça até a seção Artifacts.
+Desça até a seção Artifacts.
 
-    Clique em KlangCompiler-Windows.
+Clique em KlangCompiler-Windows.
 
-    Será baixado um arquivo ZIP.
+Será baixado um arquivo ZIP.
 
-    Extraia o ZIP e procure o arquivo .exe.
+Extraia o ZIP e procure o arquivo .exe.
 
 Depois, dê dois cliques no instalador .exe para instalar o KLang.
+
+Abra o Klang.
+
+acesse: http://localhost:8080/
